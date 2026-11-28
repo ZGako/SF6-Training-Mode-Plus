@@ -26,7 +26,7 @@ public static class TrainingModePlus
 {
     public static readonly string DirectoryPath = Path.Combine("reframework", "data", "SF6_TrainingModePlus");
 
-    private static readonly string LocalizationFilePath =
+    internal static readonly string LocalizationFilePath =
         Path.Combine(DirectoryPath, "SF6_TrainingModePlus_Localization.json");
 
     private static readonly List<ITrainingModePlusModule> Modules = [];

@@ -8,13 +8,11 @@ using SF6_Plugin_Core.UI.TrainingPauseMenu.Requests;
 namespace SF6_TMP;
 
 /// <summary>
-///     Manages the top-level "Training Mode Plus" pause menu settings tab, per-module enable toggles,
+///     Manages the top-level "Training Mode +" pause menu settings tab, per-module enable toggles,
 ///     and module-contributed settings rows.
 /// </summary>
 internal static partial class SettingsTabManager
 {
-    private const string EnabledOptionLabel = "<COLOR preset=\"FGM_Accent\">Enabled</COLOR>";
-
     private static readonly Guid SettingsTabGuid = Guid.NewGuid();
 
     private static readonly Dictionary<string, (Guid Spinner, Guid Disabled, Guid Enabled)> ModuleToggleGuids =
@@ -64,11 +62,12 @@ internal static partial class SettingsTabManager
     {
         if (_tabAppendRequest != null) Unload();
 
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var tabNode = new UICustomElementRequestNode(
             SettingsTabGuid,
-            new RowButtonInitializer(
-                new CustomMessage("Training Mode Plus"),
-                new CustomMessage("Configure Training Mode Plus modules and feature settings.")));
+            new TabInitializer(
+                CustomMessage.FromKey("SettingsTabTitle")));
 
         var children = new List<UICustomElementRequestNode>();
 
@@ -81,15 +80,15 @@ internal static partial class SettingsTabManager
             var spinner = new UICustomElementRequestNode(
                 spinnerGuid,
                 new SpinnerInitializer(
-                    new CustomMessage(capturedModule.DisplayName),
-                    new CustomMessage(capturedModule.Description)));
+                    CustomMessage.FromKey(capturedModule.DisplayNameKey),
+                    CustomMessage.FromKey(capturedModule.DescriptionKey)));
 
             spinner.AddHook(new SpinBoxHookRequest(_ =>
                 IsModuleEnabled(capturedModule) ? enabledGuid : disabledGuid));
 
             var disableItem = new UICustomElementRequestNode(
                 disabledGuid,
-                new SpinnerItemTextInitializer(new CustomMessage("Disabled")));
+                new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionDisabled")));
             disableItem.AddHook(new FunctionHookRequest((baseParam, _, _) =>
             {
                 HandleModuleToggle(capturedModule, false, baseParam);
@@ -98,7 +97,7 @@ internal static partial class SettingsTabManager
 
             var enableItem = new UICustomElementRequestNode(
                 enabledGuid,
-                new SpinnerItemTextInitializer(new CustomMessage(EnabledOptionLabel)));
+                new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionEnabledAccent")));
             enableItem.AddHook(new FunctionHookRequest((baseParam, _, _) =>
             {
                 HandleModuleToggle(capturedModule, true, baseParam);

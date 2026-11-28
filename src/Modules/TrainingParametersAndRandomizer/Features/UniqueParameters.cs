@@ -17,7 +17,6 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
     private const int MaxActiveGaugeSlots = 4;
     private const int DefaultActivationProbability = 50;
     private const string UniqueGaugeFuncTypePrefix = "PARAMETER_UNIQUE_GAUGE_TYPE_";
-    private const string RandomizerEnabledLabel = "<COLOR preset=\"FGM_Accent\">Enabled</COLOR>";
 
     private static readonly List<int> PathToUniqueParamMenu = [1, 8];
 
@@ -641,12 +640,13 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
     }
 
     private static UICustomElementRequestNode CreateActivationProbabilitySlider(
-        ParsedUniqueGaugeInfo gauge, GaugeUiSlotGuids slotGuids, string description, bool isRandomizerEnabled)
+        ParsedUniqueGaugeInfo gauge, GaugeUiSlotGuids slotGuids, string descriptionKey, bool isRandomizerEnabled)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var slider = new UICustomElementRequestNode(slotGuids.ProbabilitySlider,
             new SliderInitializer(
-                new CustomMessage("Activation Probability"),
-                new CustomMessage(description),
+                CustomMessage.FromKey("UniqueGaugeActivationProbabilityTitle"),
+                CustomMessage.FromKey(descriptionKey),
                 (0, 100),
                 1,
                 10,
@@ -714,10 +714,12 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
     private UICustomElementRequestNode CreateRandomizerToggleSpinner(
         int slot, ParsedUniqueGaugeInfo gauge, GaugeUiSlotGuids slotGuids)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var spinner = new UICustomElementRequestNode(slotGuids.RandomizerEnableSpinner,
             new SpinnerInitializer(
-                new CustomMessage("Randomize Gauge"),
-                new CustomMessage("Enable or disable randomization for this unique gauge.")));
+                CustomMessage.FromKey("UniqueGaugeRandomizeTitle"),
+                CustomMessage.FromKey("UniqueGaugeRandomizeDescription")));
 
         spinner.AddHook(new SpinBoxHookRequest(_ =>
             IsGaugeRandomizerEnabled(gauge)
@@ -725,7 +727,7 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
                 : slotGuids.RandomizerEnableOff));
 
         var disableItem = new UICustomElementRequestNode(slotGuids.RandomizerEnableOff,
-            new SpinnerItemTextInitializer(new CustomMessage("Disabled")));
+            new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionDisabled")));
         disableItem.AddHook(new FunctionHookRequest((baseParam, _, _) =>
         {
             HandleRandomizerToggle(slot, false, baseParam);
@@ -733,7 +735,7 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
         }));
 
         var enableItem = new UICustomElementRequestNode(slotGuids.RandomizerEnableOn,
-            new SpinnerItemTextInitializer(new CustomMessage(RandomizerEnabledLabel)));
+            new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionEnabledAccent")));
         enableItem.AddHook(new FunctionHookRequest((baseParam, _, _) =>
         {
             HandleRandomizerToggle(slot, true, baseParam);
@@ -779,6 +781,7 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
     private List<UICustomElementRequestNode> CreateNodesForGauge(
         int slot, ParsedUniqueGaugeInfo gauge, GaugeUiSlotGuids slotGuids)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var isRandomizerEnabled = IsGaugeRandomizerEnabled(gauge);
         var dependentNodes = _slotRandomizerDependentNodes[slot];
         dependentNodes.Clear();
@@ -793,8 +796,8 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
 
                 var initialValueSlider = new UICustomElementRequestNode(slotGuids.TimerInitialValueSlider,
                     new VitalSliderInitializer(
-                        new CustomMessage("Initial Timer Value"),
-                        new CustomMessage("Set the starting timer value when this install is activated."),
+                        CustomMessage.FromKey("UniqueGaugeInitialTimerTitle"),
+                        CustomMessage.FromKey("UniqueGaugeInitialTimerDescription"),
                         (0, maxTimer),
                         isTimerActivated,
                         intervalOption: 10,
@@ -816,13 +819,13 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
                 var probabilitySlider = CreateActivationProbabilitySlider(
                     gauge,
                     slotGuids,
-                    "Set the probability (%) of starting with this install activated when randomized.",
+                    "UniqueGaugeInstallProbabilityDescription",
                     isRandomizerEnabled);
 
                 var upperBoundSlider = new UICustomElementRequestNode(slotGuids.UpperBoundElement,
                     new VitalSliderInitializer(
-                        new CustomMessage("Randomizer Upper Bound"),
-                        new CustomMessage("Set the upper bound for timer randomization."),
+                        CustomMessage.FromKey("RandomizerUpperBoundTitle"),
+                        CustomMessage.FromKey("UniqueGaugeTimerUpperBoundDescription"),
                         (0, maxTimer),
                         isRandomizerEnabled,
                         intervalOption: 10,
@@ -836,8 +839,8 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
 
                 var lowerBoundSlider = new UICustomElementRequestNode(slotGuids.LowerBoundElement,
                     new VitalSliderInitializer(
-                        new CustomMessage("Randomizer Lower Bound"),
-                        new CustomMessage("Set the lower bound for timer randomization."),
+                        CustomMessage.FromKey("RandomizerLowerBoundTitle"),
+                        CustomMessage.FromKey("UniqueGaugeTimerLowerBoundDescription"),
                         (0, maxTimer),
                         isRandomizerEnabled,
                         intervalOption: 10,
@@ -863,7 +866,7 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
                 var probabilitySlider = CreateActivationProbabilitySlider(
                     gauge,
                     slotGuids,
-                    "Set the probability (%) of starting with this powerup activated when randomized.",
+                    "UniqueGaugePowerupProbabilityDescription",
                     isRandomizerEnabled);
 
                 dependentNodes.Add(probabilitySlider);
@@ -879,8 +882,8 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
 
                 var upperBoundSpinner = new UICustomElementRequestNode(slotGuids.UpperBoundElement,
                     new SpinnerInitializer(
-                        new CustomMessage("Randomizer Upper Bound"),
-                        new CustomMessage("Set the upper bound for stock randomization."),
+                        CustomMessage.FromKey("RandomizerUpperBoundTitle"),
+                        CustomMessage.FromKey("UniqueGaugeStockUpperBoundDescription"),
                         isRandomizerEnabled));
                 upperBoundSpinner.AddHook(new SpinBoxHookRequest(_ =>
                     slotGuids.GetUpperBoundOptionGuid(GetUpperBound(gauge))));
@@ -888,8 +891,8 @@ public partial class UniqueParameters : RandomizableFeatureBase<UniqueParameters
 
                 var lowerBoundSpinner = new UICustomElementRequestNode(slotGuids.LowerBoundElement,
                     new SpinnerInitializer(
-                        new CustomMessage("Randomizer Lower Bound"),
-                        new CustomMessage("Set the lower bound for stock randomization."),
+                        CustomMessage.FromKey("RandomizerLowerBoundTitle"),
+                        CustomMessage.FromKey("UniqueGaugeStockLowerBoundDescription"),
                         isRandomizerEnabled));
                 lowerBoundSpinner.AddHook(new SpinBoxHookRequest(_ =>
                     slotGuids.GetLowerBoundOptionGuid(GetLowerBound(gauge))));

@@ -104,10 +104,11 @@ public sealed class ReplayHitboxViewerModule : IDisposable
 
     private UIReplayCustomElementNode CreateDisplaySpinnerNode(Guid functionId)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var node = new UIReplayCustomElementNode(
             functionId,
             new ReplaySpinnerInitializer(
-                new CustomMessage("Hitbox Display"),
+                CustomMessage.FromKey("HitboxDisplayTitle"),
                 [
                     new CustomMessage(HitboxViewerModule.OffMessageGuid),
                     new CustomMessage(HitboxViewerModule.P1MessageGuid),
@@ -128,14 +129,15 @@ public sealed class ReplayHitboxViewerModule : IDisposable
 
     private UIReplayCustomElementNode CreatePresetSpinnerNode(Guid functionId)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var node = new UIReplayCustomElementNode(
             functionId,
             new ReplaySpinnerInitializer(
-                new CustomMessage("Hitbox Preset"),
+                CustomMessage.FromKey("HitboxPresetTitle"),
                 [
-                    new CustomMessage("Default"),
-                    new CustomMessage("Outline"),
-                    new CustomMessage("Custom")
+                    CustomMessage.FromKey("HitboxPresetDefault"),
+                    CustomMessage.FromKey("HitboxPresetOutline"),
+                    CustomMessage.FromKey("HitboxPresetCustom")
                 ],
                 app.ReplayMenuItem.ETabType.DispSetting,
                 () => (int)_viewer.Config.DetectPreset()));

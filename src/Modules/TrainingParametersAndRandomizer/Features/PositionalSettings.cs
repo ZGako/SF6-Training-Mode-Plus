@@ -81,9 +81,10 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
     private static readonly Field? HitRectSizeXField = CharacterAsset.HitRect16Base.REFType?.GetField("SizeX");
     private static readonly Field? HitRectOffsetXField = CharacterAsset.HitRect16Base.REFType?.GetField("OffsetX");
 
-    private static readonly List<(string BaseName, RelativePositionType Type, CustomMessage Message)>
+    private static readonly List<(string LocalizationKey, string FallbackName, RelativePositionType Type, CustomMessage Message)>
         RelativePresetMessages = [];
 
+    private static Dictionary<string, string[]>? _relativePresetBaseTranslations;
     private static (int Min, int Max, int TotalOffset)? _lastPresetLabelBounds;
 
     private static Config _config = new();
@@ -235,6 +236,72 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         return GetRelativeDistanceMetrics().MaxRelDist;
     }
 
+    private static Dictionary<string, string[]> GetRelativePresetBaseTranslations()
+    {
+        if (_relativePresetBaseTranslations != null)
+            return _relativePresetBaseTranslations;
+
+        var result = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        const int languageCount = (int)via.Language.Max;
+
+        try
+        {
+            if (File.Exists(TrainingModePlus.LocalizationFilePath))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(TrainingModePlus.LocalizationFilePath));
+                foreach (var entry in doc.RootElement.EnumerateObject())
+                {
+                    if (!entry.Name.StartsWith("RelativePosition", StringComparison.Ordinal) ||
+                        entry.Value.ValueKind != JsonValueKind.Object)
+                        continue;
+
+                    var fallback = entry.Value.TryGetProperty(nameof(via.Language.English), out var engProp) &&
+                                   engProp.ValueKind == JsonValueKind.String
+                        ? engProp.GetString() ?? entry.Name
+                        : entry.Name;
+
+                    var langArray = new string[languageCount];
+                    Array.Fill(langArray, fallback);
+
+                    foreach (var langProp in entry.Value.EnumerateObject())
+                        if (Enum.TryParse<via.Language>(langProp.Name, true, out var langEnum) &&
+                            langProp.Value.ValueKind == JsonValueKind.String)
+                        {
+                            var idx = (int)langEnum;
+                            if (idx >= 0 && idx < languageCount)
+                                langArray[idx] = langProp.Value.GetString() ?? fallback;
+                        }
+
+                    result[entry.Name] = langArray;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            API.LogWarning($"[PositionalSettings] Failed to load relative preset translations: {ex.Message}");
+        }
+
+        _relativePresetBaseTranslations = result;
+        return result;
+    }
+
+    private static void ApplyFormattedRelativePresetMessage(
+        CustomMessage message,
+        string localizationKey,
+        string fallbackName,
+        int resolvedValue)
+    {
+        var translations = GetRelativePresetBaseTranslations();
+        var hasTranslations = translations.TryGetValue(localizationKey, out var baseNames);
+        var formattedUnits = FormatUnits(resolvedValue);
+
+        for (var lang = 0; lang < (int)via.Language.Max; lang++)
+        {
+            var baseName = hasTranslations && baseNames != null ? baseNames[lang] : fallbackName;
+            message.AddTranslation((via.Language)lang, $"{baseName} ({formattedUnits})");
+        }
+    }
+
     private static void RefreshRelativePresetMessages(int minDist, int maxDist, int totalOffset)
     {
         var bounds = (minDist, maxDist, totalOffset);
@@ -242,11 +309,13 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         _lastPresetLabelBounds = bounds;
 
-        foreach (var (baseName, type, message) in RelativePresetMessages)
+        foreach (var (localizationKey, fallbackName, type, message) in RelativePresetMessages)
         {
-            var label = $"{baseName} ({FormatUnits(type.ResolveValue(minDist, maxDist, totalOffset))})";
-            for (var lang = 0; lang < (int)via.Language.Max; lang++)
-                message.AddTranslation((via.Language)lang, label);
+            ApplyFormattedRelativePresetMessage(
+                message,
+                localizationKey,
+                fallbackName,
+                type.ResolveValue(minDist, maxDist, totalOffset));
             message.ClearCachedEngineStrings();
         }
     }
@@ -436,10 +505,12 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         _relativeRandomizerDependentNodes.Clear();
         _screenRandomizerDependentNodes.Clear();
 
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var relativePosSpinner = new UICustomElementRequestNode(RELATIVE_POSITION_SPINNER,
             new SpinnerInitializer(
-                new CustomMessage("Relative Position"),
-                new CustomMessage("Adjust the relative position between the players")));
+                CustomMessage.FromKey("RelativePositionTitle"),
+                CustomMessage.FromKey("RelativePositionDescription")));
 
         relativePosSpinner.AddChildren([.. CreateRelativeSpinnerItems()]);
 
@@ -647,16 +718,19 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         _relativeRandomizerDependentNodes.Clear();
         _screenRandomizerDependentNodes.Clear();
         RelativePresetMessages.Clear();
+        _relativePresetBaseTranslations = null;
         _lastPresetLabelBounds = null;
         base.Unload();
     }
 
     private UICustomElementRequestNode CreateSideRandomizerSubmenuElement()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var submenuEnable = new UICustomElementRequestNode(SIDE_SUBMENU_ENABLE_RANDOMIZER,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Randomize Side"),
-                new CustomMessage("Enable or disable side randomization."),
+                CustomMessage.FromKey("SideRandomizeTitle"),
+                CustomMessage.FromKey("SideRandomizeDescription"),
                 (0, 1)));
 
         submenuEnable.AddHook(new SubMenuSpinnerHookRequest(
@@ -676,10 +750,12 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
     private List<UICustomElementRequestNode> CreateScreenPositionRandomizerSubmenuElements()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var submenuEnable = new UICustomElementRequestNode(SCREEN_POS_SUBMENU_ENABLE_RANDOMIZER,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Enable Randomizer"),
-                new CustomMessage("Enable or disable screen position randomization."),
+                CustomMessage.FromKey("RandomizerEnableTitle"),
+                CustomMessage.FromKey("ScreenPositionRandomizeDescription"),
                 (0, 1)));
 
         submenuEnable.AddHook(new SubMenuSpinnerHookRequest(
@@ -690,8 +766,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var submenuMode = new UICustomElementRequestNode(SCREEN_POS_SUBMENU_RANDOMIZER_MODE,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Randomizer Mode"),
-                new CustomMessage("Switch between preset positions and units for screen position randomization."),
+                CustomMessage.FromKey("RandomizerModeTitle"),
+                CustomMessage.FromKey("ScreenPositionRandomizerModeDescription"),
                 (0, 1),
                 EnabledScreenPositionRandomizer));
 
@@ -710,8 +786,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var submenuUpperBound = new UICustomElementRequestNode(SCREEN_POS_SUBMENU_UPPER_BOUND,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Upper Bound"),
-                new CustomMessage("Set the upper bound for screen position randomization."),
+                CustomMessage.FromKey("UpperBoundTitle"),
+                CustomMessage.FromKey("ScreenPositionUpperBoundDescription"),
                 (MinScreenPos, MaxScreenPos),
                 EnabledScreenPositionRandomizer));
 
@@ -743,8 +819,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var submenuLowerBound = new UICustomElementRequestNode(SCREEN_POS_SUBMENU_LOWER_BOUND,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Lower Bound"),
-                new CustomMessage("Set the lower bound for screen position randomization."),
+                CustomMessage.FromKey("LowerBoundTitle"),
+                CustomMessage.FromKey("ScreenPositionLowerBoundDescription"),
                 (MinScreenPos, MaxScreenPos),
                 EnabledScreenPositionRandomizer));
 
@@ -795,10 +871,12 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
     private List<UICustomElementRequestNode> CreateRelativePositionRandomizerSubmenuElements()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var submenuEnable = new UICustomElementRequestNode(RELATIVE_POS_SUBMENU_ENABLE_RANDOMIZER,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Enable Randomizer"),
-                new CustomMessage("Enable or disable relative position randomization."),
+                CustomMessage.FromKey("RandomizerEnableTitle"),
+                CustomMessage.FromKey("RelativePositionRandomizeDescription"),
                 (0, 1)));
 
         submenuEnable.AddHook(new SubMenuSpinnerHookRequest(
@@ -809,8 +887,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var submenuMode = new UICustomElementRequestNode(RELATIVE_POS_SUBMENU_RANDOMIZER_MODE,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Randomizer Mode"),
-                new CustomMessage("Switch between preset distances and units for relative position randomization."),
+                CustomMessage.FromKey("RandomizerModeTitle"),
+                CustomMessage.FromKey("RelativePositionRandomizerModeDescription"),
                 (0, 1),
                 EnabledRelativePositionRandomizer));
 
@@ -829,8 +907,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var submenuUpperBound = new UICustomElementRequestNode(RELATIVE_POS_SUBMENU_UPPER_BOUND,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Upper Bound"),
-                new CustomMessage("Set the upper bound for relative position randomization."),
+                CustomMessage.FromKey("UpperBoundTitle"),
+                CustomMessage.FromKey("RelativePositionUpperBoundDescription"),
                 (DefaultMinRelativeDistance, DefaultMaxRelativeDistance),
                 EnabledRelativePositionRandomizer));
 
@@ -876,8 +954,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var submenuLowerBound = new UICustomElementRequestNode(RELATIVE_POS_SUBMENU_LOWER_BOUND,
             new SubMenuSpinnerInitializer(
-                new CustomMessage("Lower Bound"),
-                new CustomMessage("Set the lower bound for relative position randomization."),
+                CustomMessage.FromKey("LowerBoundTitle"),
+                CustomMessage.FromKey("RelativePositionLowerBoundDescription"),
                 (DefaultMinRelativeDistance, DefaultMaxRelativeDistance),
                 EnabledRelativePositionRandomizer));
 
@@ -943,23 +1021,24 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
     private List<(int, UICustomElementRequestNode)> CreateScreenPositionSpinnerItems()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var newElements = new List<(int, UICustomElementRequestNode)>();
 
         // After ReorderRequest([2, 0, 1]), the existing elements in [1, 1] are:
         // index 0: Left, index 1: Center, index 2: Right
         var screenOptionData =
-            new (Guid functionId, string messageId, ScreenPositionType screenPos, int attachToIndex)[]
+            new (Guid functionId, string localizationKey, ScreenPositionType screenPos, int attachToIndex)[]
             {
-                (SCREEN_POS_17, "Left (17%)", ScreenPositionType.Pos17, 3),
-                (SCREEN_POS_33, "Center-Left (33%)", ScreenPositionType.Pos33, 3),
-                (SCREEN_POS_67, "Center-Right (67%)", ScreenPositionType.Pos67, 1),
-                (SCREEN_POS_83, "Right (83%)", ScreenPositionType.Pos83, 1)
+                (SCREEN_POS_17, "ScreenPositionLeft17", ScreenPositionType.Pos17, 3),
+                (SCREEN_POS_33, "ScreenPositionCenterLeft33", ScreenPositionType.Pos33, 3),
+                (SCREEN_POS_67, "ScreenPositionCenterRight67", ScreenPositionType.Pos67, 1),
+                (SCREEN_POS_83, "ScreenPositionRight83", ScreenPositionType.Pos83, 1)
             };
 
-        foreach (var (functionId, messageId, screenPos, attachToIndex) in screenOptionData)
+        foreach (var (functionId, localizationKey, screenPos, attachToIndex) in screenOptionData)
         {
             var newElement = new UICustomElementRequestNode(functionId,
-                new SpinnerItemTextInitializer(new CustomMessage(messageId)));
+                new SpinnerItemTextInitializer(CustomMessage.FromKey(localizationKey)));
 
             newElement.AddHook(new FunctionHookRequest((_, _, _) =>
             {
@@ -974,7 +1053,7 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         // Custom screen position element (appended after Right, which is at index 2 before appends)
         {
             var customScreenElement = new UICustomElementRequestNode(SCREEN_POS_CUSTOM,
-                new SpinnerItemTextInitializer(new CustomMessage("Custom Position"),
+                new SpinnerItemTextInitializer(CustomMessage.FromKey("ScreenPositionCustomTitle"),
                     app.InputAssign.Digital.Id.UITrainingOptionY));
 
             customScreenElement.AddHook(new FunctionHookRequest((_, _, _) =>
@@ -986,8 +1065,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
             var submenuCustom = new UICustomElementRequestNode(SCREEN_POS_SUBMENU_CUSTOM,
                 new SubMenuSpinnerInitializer(
-                    new CustomMessage("Custom Position"),
-                    new CustomMessage("Set the custom screen position in units"),
+                    CustomMessage.FromKey("ScreenPositionCustomTitle"),
+                    CustomMessage.FromKey("ScreenPositionCustomDescription"),
                     (MinScreenPos, MaxScreenPos)));
 
             submenuCustom.AddHook(new SubMenuSpinnerHookRequest(
@@ -1020,30 +1099,35 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
     private List<UICustomElementRequestNode> CreateRelativeSpinnerItems()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var newElements = new List<UICustomElementRequestNode>();
         RelativePresetMessages.Clear();
 
         var (minDist, maxDist, totalOffset) = GetRelativeDistanceMetrics();
         _lastPresetLabelBounds = (minDist, maxDist, totalOffset);
 
-        var speedOptionData = new (Guid functionId, string messageID, RelativePositionType relativePos)[]
-        {
-            (RELATIVE_POS_POINT_BLANK, "Point Blank", RelativePositionType.PointBlank),
-            (RELATIVE_POS_CLOSE_RANGE, "Close Range", RelativePositionType.CloseRange),
-            (RELATIVE_POS_MID_RANGE, "Mid Range", RelativePositionType.MidRange),
-            (RELATIVE_POS_FAR_RANGE, "Far Range", RelativePositionType.FarRange),
-            (RELATIVE_POS_THROW_TECH, "Throw Tech Distance", RelativePositionType.ThrowTech),
-            (RELATIVE_POS_ROUNDSTART, "Roundstart Distance", RelativePositionType.Roundstart),
-            (RELATIVE_POS_ZONING, "Zoning Range", RelativePositionType.ZoningRange),
-            (RELATIVE_POS_MAX_RANGE, "Max Range", RelativePositionType.MaxRange)
-        };
+        var speedOptionData =
+            new (Guid functionId, string localizationKey, string fallbackName, RelativePositionType relativePos)[]
+            {
+                (RELATIVE_POS_POINT_BLANK, "RelativePositionPointBlank", "Point Blank", RelativePositionType.PointBlank),
+                (RELATIVE_POS_CLOSE_RANGE, "RelativePositionCloseRange", "Close Range", RelativePositionType.CloseRange),
+                (RELATIVE_POS_MID_RANGE, "RelativePositionMidRange", "Mid Range", RelativePositionType.MidRange),
+                (RELATIVE_POS_FAR_RANGE, "RelativePositionFarRange", "Far Range", RelativePositionType.FarRange),
+                (RELATIVE_POS_THROW_TECH, "RelativePositionThrowTech", "Throw Tech Distance", RelativePositionType.ThrowTech),
+                (RELATIVE_POS_ROUNDSTART, "RelativePositionRoundstart", "Roundstart Distance", RelativePositionType.Roundstart),
+                (RELATIVE_POS_ZONING, "RelativePositionZoningRange", "Zoning Range", RelativePositionType.ZoningRange),
+                (RELATIVE_POS_MAX_RANGE, "RelativePositionMaxRange", "Max Range", RelativePositionType.MaxRange)
+            };
 
-        foreach (var (functionId, messageId, relativePos) in speedOptionData)
+        foreach (var (functionId, localizationKey, fallbackName, relativePos) in speedOptionData)
         {
-            var message =
-                new CustomMessage(
-                    $"{messageId} ({FormatUnits(relativePos.ResolveValue(minDist, maxDist, totalOffset))})");
-            RelativePresetMessages.Add((messageId, relativePos, message));
+            var message = CustomMessage.FromKey(localizationKey);
+            ApplyFormattedRelativePresetMessage(
+                message,
+                localizationKey,
+                fallbackName,
+                relativePos.ResolveValue(minDist, maxDist, totalOffset));
+            RelativePresetMessages.Add((localizationKey, fallbackName, relativePos, message));
 
             var newElement = new UICustomElementRequestNode(
                 functionId,
@@ -1062,7 +1146,7 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         // custom distance element stuff
         {
             var customDistanceElement = new UICustomElementRequestNode(RELATIVE_POS_CUSTOM,
-                new SpinnerItemTextInitializer(new CustomMessage("Custom Distance"),
+                new SpinnerItemTextInitializer(CustomMessage.FromKey("RelativePositionCustomTitle"),
                     app.InputAssign.Digital.Id.UITrainingOptionY));
 
             customDistanceElement.AddHook(new FunctionHookRequest((_, _, _) =>
@@ -1074,8 +1158,8 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
             var submenuCustom = new UICustomElementRequestNode(RELATIVE_POS_SUBMENU_CUSTOM,
                 new SubMenuSpinnerInitializer(
-                    new CustomMessage("Custom Distance"),
-                    new CustomMessage("Set the custom relative distance in units"),
+                    CustomMessage.FromKey("RelativePositionCustomTitle"),
+                    CustomMessage.FromKey("RelativePositionCustomDescription"),
                     (DefaultMinRelativeDistance, DefaultMaxRelativeDistance)));
 
             submenuCustom.AddHook(new SubMenuSpinnerHookRequest(

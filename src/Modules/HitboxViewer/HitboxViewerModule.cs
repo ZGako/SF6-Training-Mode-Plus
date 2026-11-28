@@ -63,8 +63,8 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
     }
 
     public string ConfigKey => nameof(HitboxViewerModule);
-    public string DisplayName => "Hitbox Viewer";
-    public string Description => "Enable or disable the hitbox viewer overlay and its Screen Display settings.";
+    public string DisplayNameKey => "ModuleHitboxViewerName";
+    public string DescriptionKey => "ModuleHitboxViewerDescription";
 
     public void Init()
     {
@@ -115,11 +115,13 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
 
     private void RegisterPauseMenuItems()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var displaySpinner = new UICustomElementRequestNode(
             HITBOX_DISPLAY_SPINNER,
             new SpinnerInitializer(
-                new CustomMessage("Hitbox Display"),
-                new CustomMessage("Choose which players have collision boxes displayed.")));
+                CustomMessage.FromKey("HitboxDisplayTitle"),
+                CustomMessage.FromKey("HitboxDisplayDescription")));
 
         displaySpinner.AddHook(new SpinBoxHookRequest(_ => _viewer.Config.DisplayTarget switch
         {
@@ -151,8 +153,8 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
         var presetSpinner = new UICustomElementRequestNode(
             HITBOX_PRESET_SPINNER,
             new SpinnerInitializer(
-                new CustomMessage("Hitbox Preset"),
-                new CustomMessage("Select a visual style preset for the hitbox viewer.")));
+                CustomMessage.FromKey("HitboxPresetTitle"),
+                CustomMessage.FromKey("HitboxPresetDescription")));
 
         presetSpinner.AddHook(new SpinBoxHookRequest(_ => _viewer.Config.DetectPreset() switch
         {
@@ -161,9 +163,9 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
             _ => HITBOX_PRESET_CUSTOM
         }));
 
-        var defaultPresetItem = CreatePresetItem(HITBOX_PRESET_DEFAULT, "Default", HitboxPresetKind.Default);
-        var outlinePresetItem = CreatePresetItem(HITBOX_PRESET_OUTLINE, "Outline", HitboxPresetKind.Outline);
-        var customPresetItem = CreatePresetItem(HITBOX_PRESET_CUSTOM, "Custom", HitboxPresetKind.Custom);
+        var defaultPresetItem = CreatePresetItem(HITBOX_PRESET_DEFAULT, "HitboxPresetDefault", HitboxPresetKind.Default);
+        var outlinePresetItem = CreatePresetItem(HITBOX_PRESET_OUTLINE, "HitboxPresetOutline", HitboxPresetKind.Outline);
+        var customPresetItem = CreatePresetItem(HITBOX_PRESET_CUSTOM, "HitboxPresetCustom", HitboxPresetKind.Custom);
 
         presetSpinner.AddChildren([defaultPresetItem, outlinePresetItem, customPresetItem]);
 
@@ -196,12 +198,13 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
 
     private UICustomElementRequestNode CreatePresetItem(
         Guid functionId,
-        string label,
+        string localizationKey,
         HitboxPresetKind preset)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var node = new UICustomElementRequestNode(
             functionId,
-            new SpinnerItemTextInitializer(new CustomMessage(label)));
+            new SpinnerItemTextInitializer(CustomMessage.FromKey(localizationKey)));
 
         node.AddHook(new FunctionHookRequest((_, _, _) =>
         {
@@ -219,11 +222,12 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
 
     private void RegisterToggleShortcut()
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         _toggleShortcutId = ShortcutManager.RegisterShortcut(
             new ShortcutManager.CustomShortcutNode
             {
-                ItemMessage = new CustomMessage("Toggle Hitbox Display"),
-                GuideMessage = new CustomMessage("Toggle the hitbox viewer overlay on or off."),
+                ItemMessage = CustomMessage.FromKey("HitboxToggleShortcutTitle"),
+                GuideMessage = CustomMessage.FromKey("HitboxToggleShortcutDescription"),
                 IsKeyInput = true,
                 DefaultButton = via.hid.GamePadButton.None,
                 DefaultKey = via.hid.KeyboardKey.None,

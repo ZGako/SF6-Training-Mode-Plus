@@ -21,8 +21,8 @@ public class TrainingParametersAndRandomizer : ITrainingModePlusModule
     public static TrainingParametersAndRandomizer Instance { get; private set; } = new();
 
     public string ConfigKey => nameof(TrainingParametersAndRandomizer);
-    public string DisplayName => "Training Parameters & Randomizer";
-    public string Description => "Enable or disable parameter tuning and randomization features.";
+    public string DisplayNameKey => "ModuleTrainingParametersName";
+    public string DescriptionKey => "ModuleTrainingParametersDescription";
 
     public void Init()
     {

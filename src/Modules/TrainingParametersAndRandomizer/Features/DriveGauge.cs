@@ -199,20 +199,19 @@ public partial class DriveGauge : RandomizableFeatureBase<DriveGauge>
     {
         ClearModeDependentUi();
 
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var includeRandomizer = IsRandomizerFeatureEnabled;
 
-        var guideP1Text = includeRandomizer
-            ? "Adjust P1's Drive Gauge. Use <INPT id=\"UI_X\" type=\"dc\"> to adjust the randomizer settings. " +
-              "Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision."
-            : "Adjust P1's Drive Gauge. Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision.";
-
-        var guideP2Text = includeRandomizer
-            ? "Adjust P2's Drive Gauge. Use <INPT id=\"UI_X\" type=\"dc\"> to adjust the randomizer settings. " +
-              "Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision."
-            : "Adjust P2's Drive Gauge. Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision.";
-
-        var fieldOverrideP1 = new FieldOverrideRequest { GuideMessage = new CustomMessage(guideP1Text) };
-        var fieldOverrideP2 = new FieldOverrideRequest { GuideMessage = new CustomMessage(guideP2Text) };
+        var fieldOverrideP1 = new FieldOverrideRequest
+        {
+            GuideMessage = CustomMessage.FromKey(
+                includeRandomizer ? "DriveGaugeSliderGuideP1" : "DriveGaugeSliderGuideNoRandomizerP1")
+        };
+        var fieldOverrideP2 = new FieldOverrideRequest
+        {
+            GuideMessage = CustomMessage.FromKey(
+                includeRandomizer ? "DriveGaugeSliderGuideP2" : "DriveGaugeSliderGuideNoRandomizerP2")
+        };
 
         var submenuP1InputGuideHook = includeRandomizer
             ? new CustomInputGuideHookRequest(app.InputAssign.Digital.Id.UITrainingOptionX,
@@ -458,10 +457,12 @@ public partial class DriveGauge : RandomizableFeatureBase<DriveGauge>
             }
         }
 
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var enableSpinner = new UICustomElementRequestNode(enableGuid,
             new SubMenuSpinnerInitializer(
-                new CustomMessage($"Randomize Drive Gauge {playerLabel}"),
-                new CustomMessage($"Toggle whether {playerLabel}'s Drive Gauge is randomized."),
+                CustomMessage.FromKey($"DriveGaugeRandomize{playerLabel}Title"),
+                CustomMessage.FromKey($"DriveGaugeRandomize{playerLabel}Description"),
                 (0, 1)));
 
         enableSpinner.AddHook(new SubMenuSpinnerHookRequest(
@@ -470,8 +471,8 @@ public partial class DriveGauge : RandomizableFeatureBase<DriveGauge>
 
         var upperBoundSpinner = new UICustomElementRequestNode(upperGuid,
             new SubMenuSpinnerInitializer(
-                new CustomMessage($"Upper Bound Randomization {playerLabel} Drive Gauge"),
-                new CustomMessage($"Set the maximum value {playerLabel}'s Drive Gauge can reach."),
+                CustomMessage.FromKey($"DriveGaugeUpperBound{playerLabel}Title"),
+                CustomMessage.FromKey($"DriveGaugeUpperBound{playerLabel}Description"),
                 (MinStockBound, MaxStockBound),
                 GetEnabled()));
 
@@ -488,8 +489,8 @@ public partial class DriveGauge : RandomizableFeatureBase<DriveGauge>
 
         var lowerBoundSpinner = new UICustomElementRequestNode(lowerGuid,
             new SubMenuSpinnerInitializer(
-                new CustomMessage($"Lower Bound Randomization {playerLabel} Drive Gauge"),
-                new CustomMessage($"Set the minimum value {playerLabel}'s Drive Gauge can drop to."),
+                CustomMessage.FromKey($"DriveGaugeLowerBound{playerLabel}Title"),
+                CustomMessage.FromKey($"DriveGaugeLowerBound{playerLabel}Description"),
                 (MinStockBound, MaxStockBound),
                 GetEnabled()));
 

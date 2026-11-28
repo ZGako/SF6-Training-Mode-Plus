@@ -9,8 +9,8 @@ namespace SF6_TMP;
 public interface ITrainingModePlusModule
 {
     string ConfigKey { get; }
-    string DisplayName { get; }
-    string Description { get; }
+    string DisplayNameKey { get; }
+    string DescriptionKey { get; }
 
     void Init();
 

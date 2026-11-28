@@ -13,8 +13,6 @@ namespace SF6_TMP.Modules.TrainingParametersAndRandomizer.Core;
 
 public partial class RandomizerManager : TrainingFeatureBase<RandomizerManager>
 {
-    private const string EnabledOptionLabel = "<COLOR preset=\"FGM_Accent\">Enabled</COLOR>";
-
     private static readonly Guid RESTART_AND_RANDOMIZE_BUTTON = Guid.NewGuid();
     private static readonly Guid ENABLE_RANDOMIZED_SETTINGS_SPINNER = Guid.NewGuid();
     private static readonly Guid ENABLE_RANDOMIZED_SETTINGS_OFF = Guid.NewGuid();
@@ -55,12 +53,13 @@ public partial class RandomizerManager : TrainingFeatureBase<RandomizerManager>
     public override System.Collections.Generic.IReadOnlyList<UICustomElementRequestNode> CreateSettingsUINodes(
         bool isParentEnabled)
     {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var spinner = new UICustomElementRequestNode(
             ENABLE_RANDOMIZED_SETTINGS_SPINNER,
             new SpinnerInitializer(
-                new CustomMessage("Enable Randomized Settings"),
-                new CustomMessage(
-                    "Enable or disable randomized training parameters, randomizer submenus, and the randomize shortcut."),
+                CustomMessage.FromKey("RandomizerSettingsEnableTitle"),
+                CustomMessage.FromKey("RandomizerSettingsEnableDescription"),
                 isParentEnabled));
 
         spinner.AddHook(new SpinBoxHookRequest(_ =>
@@ -68,7 +67,7 @@ public partial class RandomizerManager : TrainingFeatureBase<RandomizerManager>
 
         var disableItem = new UICustomElementRequestNode(
             ENABLE_RANDOMIZED_SETTINGS_OFF,
-            new SpinnerItemTextInitializer(new CustomMessage("Disabled")));
+            new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionDisabled")));
         disableItem.AddHook(new FunctionHookRequest((_, _, _) =>
         {
             SetRandomizerEnabled(false);
@@ -78,7 +77,7 @@ public partial class RandomizerManager : TrainingFeatureBase<RandomizerManager>
 
         var enableItem = new UICustomElementRequestNode(
             ENABLE_RANDOMIZED_SETTINGS_ON,
-            new SpinnerItemTextInitializer(new CustomMessage(EnabledOptionLabel)));
+            new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionEnabledAccent")));
         enableItem.AddHook(new FunctionHookRequest((_, _, _) =>
         {
             SetRandomizerEnabled(true);

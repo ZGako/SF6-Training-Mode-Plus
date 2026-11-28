@@ -182,21 +182,13 @@ public partial class SuperGauge : RandomizableFeatureBase<SuperGauge>
     {
         ClearModeDependentUi();
 
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
         var includeRandomizer = IsRandomizerFeatureEnabled;
-
-        var guideP1Text = includeRandomizer
-            ? "Adjust P1's Super Art Gauge. Use <INPT id=\"UI_X\" type=\"dc\"> to adjust the randomizer settings. " +
-              "Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision."
-            : "Adjust P1's Super Art Gauge. Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision.";
-
-        var guideP2Text = includeRandomizer
-            ? "Adjust P2's Super Art Gauge. Use <INPT id=\"UI_X\" type=\"dc\"> to adjust the randomizer settings. " +
-              "Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision."
-            : "Adjust P2's Super Art Gauge. Use <INPT id=\"UI_BACK\" type=\"dc\"> to toggle gauge precision.";
 
         var fieldOverrideP1 = new FieldOverrideRequest
         {
-            GuideMessage = new CustomMessage(guideP1Text),
+            GuideMessage = CustomMessage.FromKey(
+                includeRandomizer ? "SuperGaugeSliderGuideP1" : "SuperGaugeSliderGuideNoRandomizerP1"),
             EndWordsGuid = new CustomMessage(Guid.Parse("86bf146b-7aa4-447c-8a20-35e4cb943b7d")),
             GuidIcon = app.InputAssign.Digital.Id.UITrainingOptionY,
             Interval = 1,
@@ -205,7 +197,8 @@ public partial class SuperGauge : RandomizableFeatureBase<SuperGauge>
 
         var fieldOverrideP2 = new FieldOverrideRequest
         {
-            GuideMessage = new CustomMessage(guideP2Text),
+            GuideMessage = CustomMessage.FromKey(
+                includeRandomizer ? "SuperGaugeSliderGuideP2" : "SuperGaugeSliderGuideNoRandomizerP2"),
             EndWordsGuid = new CustomMessage(Guid.Parse("86bf146b-7aa4-447c-8a20-35e4cb943b7d")),
             GuidIcon = app.InputAssign.Digital.Id.UITrainingOptionY,
             Interval = 1,
@@ -419,10 +412,12 @@ public partial class SuperGauge : RandomizableFeatureBase<SuperGauge>
             }
         }
 
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
         var enableSpinner = new UICustomElementRequestNode(enableGuid,
             new SubMenuSpinnerInitializer(
-                new CustomMessage($"Randomize Super Art Gauge {playerLabel}"),
-                new CustomMessage($"Toggle whether {playerLabel}'s Super Art Gauge is randomized."),
+                CustomMessage.FromKey($"SuperGaugeRandomize{playerLabel}Title"),
+                CustomMessage.FromKey($"SuperGaugeRandomize{playerLabel}Description"),
                 (0, 1)));
 
         enableSpinner.AddHook(new SubMenuSpinnerHookRequest(
@@ -431,8 +426,8 @@ public partial class SuperGauge : RandomizableFeatureBase<SuperGauge>
 
         var upperBoundSpinner = new UICustomElementRequestNode(upperGuid,
             new SubMenuSpinnerInitializer(
-                new CustomMessage($"Upper Bound Randomization {playerLabel} Super Art Gauge"),
-                new CustomMessage($"Set the maximum value {playerLabel}'s Super Art Gauge can reach."),
+                CustomMessage.FromKey($"SuperGaugeUpperBound{playerLabel}Title"),
+                CustomMessage.FromKey($"SuperGaugeUpperBound{playerLabel}Description"),
                 (MinStockBound, MaxStockBound),
                 GetEnabled()));
 
@@ -449,8 +444,8 @@ public partial class SuperGauge : RandomizableFeatureBase<SuperGauge>
 
         var lowerBoundSpinner = new UICustomElementRequestNode(lowerGuid,
             new SubMenuSpinnerInitializer(
-                new CustomMessage($"Lower Bound Randomization {playerLabel} Super Art Gauge"),
-                new CustomMessage($"Set the minimum value {playerLabel}'s Super Art Gauge can drop to."),
+                CustomMessage.FromKey($"SuperGaugeLowerBound{playerLabel}Title"),
+                CustomMessage.FromKey($"SuperGaugeLowerBound{playerLabel}Description"),
                 (MinStockBound, MaxStockBound),
                 GetEnabled()));
 

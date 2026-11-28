@@ -38,8 +38,8 @@ public class GameSpeedPlus : ITrainingModePlusModule
     public static GameSpeedPlus Instance { get; private set; } = new();
 
     public string ConfigKey => nameof(GameSpeedPlus);
-    public string DisplayName => "Game Speed Plus";
-    public string Description => "Enable or disable extended game speed options in the Environment tab.";
+    public string DisplayNameKey => "ModuleGameSpeedPlusName";
+    public string DescriptionKey => "ModuleGameSpeedPlusDescription";
 
     public void Init()
     {
