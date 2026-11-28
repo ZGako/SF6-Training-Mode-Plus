@@ -108,6 +108,10 @@ internal static partial class SettingsTabManager
             children.Add(spinner);
         }
 
+        children.Add(new UICustomElementRequestNode(
+            Guid.NewGuid(),
+            new LineInitializer()));
+
         // 2. Append module-specific settings rows after the module toggles
         ModuleDependentNodes.Clear();
         foreach (var module in modules)

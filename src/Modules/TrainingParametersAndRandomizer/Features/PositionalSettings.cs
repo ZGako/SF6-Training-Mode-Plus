@@ -50,6 +50,10 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
     private static readonly Guid SIDE_SUBMENU_ENABLE_RANDOMIZER = Guid.NewGuid();
 
+    private static readonly Guid SHORTCUT_DOUBLE_PRESS_RESET_SPINNER = Guid.NewGuid();
+    private static readonly Guid SHORTCUT_DOUBLE_PRESS_RESET_OFF = Guid.NewGuid();
+    private static readonly Guid SHORTCUT_DOUBLE_PRESS_RESET_ON = Guid.NewGuid();
+
     private static readonly (string Name, RelativePositionType Type)[] RelativePresetOptions =
     [
         ("Point Blank", RelativePositionType.PointBlank),
@@ -470,7 +474,7 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
 
         var current = (startLocation, selectMenu.Is_Side_Flip);
 
-        if (_lastShortcutUse == current)
+        if (_config.ShortcutDoublePressResetsRelativePosition && _lastShortcutUse == current)
         {
             // same as last time: let the game's call through, but resync our state like on init
             GetCurrentScreenPosition(null!);
@@ -720,7 +724,51 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         RelativePresetMessages.Clear();
         _relativePresetBaseTranslations = null;
         _lastPresetLabelBounds = null;
+        _lastShortcutUse = null;
         base.Unload();
+    }
+
+    public override System.Collections.Generic.IReadOnlyList<UICustomElementRequestNode> CreateSettingsUINodes(
+        bool isParentEnabled)
+    {
+        using var _ = LocalizationManager.UseFileScope("TrainingModePlus");
+
+        var spinner = new UICustomElementRequestNode(
+            SHORTCUT_DOUBLE_PRESS_RESET_SPINNER,
+            new SpinnerInitializer(
+                CustomMessage.FromKey("PositionalShortcutDoublePressResetTitle"),
+                CustomMessage.FromKey("PositionalShortcutDoublePressResetDescription"),
+                isParentEnabled));
+
+        spinner.AddHook(new SpinBoxHookRequest(_ =>
+            _config.ShortcutDoublePressResetsRelativePosition
+                ? SHORTCUT_DOUBLE_PRESS_RESET_ON
+                : SHORTCUT_DOUBLE_PRESS_RESET_OFF));
+
+        var disableItem = new UICustomElementRequestNode(
+            SHORTCUT_DOUBLE_PRESS_RESET_OFF,
+            new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionDisabled")));
+        disableItem.AddHook(new FunctionHookRequest((_, _, _) =>
+        {
+            _config.ShortcutDoublePressResetsRelativePosition = false;
+            _lastShortcutUse = null;
+            ModConfig.Save();
+            return false;
+        }));
+
+        var enableItem = new UICustomElementRequestNode(
+            SHORTCUT_DOUBLE_PRESS_RESET_ON,
+            new SpinnerItemTextInitializer(CustomMessage.FromKey("OptionEnabledAccent")));
+        enableItem.AddHook(new FunctionHookRequest((_, _, _) =>
+        {
+            _config.ShortcutDoublePressResetsRelativePosition = true;
+            _lastShortcutUse = null;
+            ModConfig.Save();
+            return false;
+        }));
+
+        spinner.AddChildren([disableItem, enableItem]);
+        return [spinner];
     }
 
     private UICustomElementRequestNode CreateSideRandomizerSubmenuElement()
@@ -1584,5 +1632,7 @@ public partial class PositionalSettings : RandomizableFeatureBase<PositionalSett
         public bool ScreenPositionIsCorner { get; set; }
 
         public int CustomScreenPosition { get; set; }
+
+        public bool ShortcutDoublePressResetsRelativePosition { get; set; } = true;
     }
 }

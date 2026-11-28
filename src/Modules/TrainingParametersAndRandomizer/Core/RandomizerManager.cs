@@ -86,7 +86,12 @@ public partial class RandomizerManager : TrainingFeatureBase<RandomizerManager>
         }));
 
         spinner.AddChildren([disableItem, enableItem]);
-        return [spinner];
+
+        var nodes = new List<UICustomElementRequestNode> { spinner };
+        foreach (var feature in randomizableFeatures)
+            nodes.AddRange(feature.CreateSettingsUINodes(isParentEnabled));
+
+        return nodes;
     }
 
     public override void Init()
