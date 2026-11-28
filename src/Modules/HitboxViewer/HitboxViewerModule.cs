@@ -17,10 +17,10 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
     private static readonly List<int> PathToScreenDisplayTab = [6];
 
     // Vanilla message GUIDs for Off / P1 / P2 / P1&P2
-    private static readonly Guid OffMessageGuid = new("5f2d2cf0-6a3a-42f9-9503-86e6a036951e");
-    private static readonly Guid P1MessageGuid = new("ebffd0e7-a6bd-40d7-a54b-55f5fd4622ba");
-    private static readonly Guid P2MessageGuid = new("71abe1f1-f0a0-4e84-9f75-2c464e7269d5");
-    private static readonly Guid P1P2MessageGuid = new("646421cc-d6bf-46fd-afa9-cf8cf8c375e4");
+    internal static readonly Guid OffMessageGuid = new("5f2d2cf0-6a3a-42f9-9503-86e6a036951e");
+    internal static readonly Guid P1MessageGuid = new("ebffd0e7-a6bd-40d7-a54b-55f5fd4622ba");
+    internal static readonly Guid P2MessageGuid = new("71abe1f1-f0a0-4e84-9f75-2c464e7269d5");
+    internal static readonly Guid P1P2MessageGuid = new("646421cc-d6bf-46fd-afa9-cf8cf8c375e4");
 
     // Custom function GUIDs for Display spinner & items
     private static readonly Guid HITBOX_DISPLAY_SPINNER = Guid.NewGuid();
@@ -255,7 +255,7 @@ public sealed partial class HitboxViewerModule : ITrainingModePlusModule, IDispo
             });
     }
 
-    private static CustomMessage CreateAccentGameMessage(Guid gameMessageGuid, string fallbackText)
+    internal static CustomMessage CreateAccentGameMessage(Guid gameMessageGuid, string fallbackText)
     {
         var msg = new CustomMessage(fallbackText);
         var guidText = gameMessageGuid.ToString();

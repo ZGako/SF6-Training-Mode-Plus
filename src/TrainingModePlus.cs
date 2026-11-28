@@ -31,6 +31,7 @@ public static class TrainingModePlus
 
     private static readonly List<ITrainingModePlusModule> Modules = [];
     private static bool _isTrainingSessionActive;
+    private static bool _isReplaySessionActive;
     private static bool _isUnloaded;
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -49,6 +50,11 @@ public static class TrainingModePlus
         GameSingletonManager.RegisterTrainingManager(
             OnTrainingManagerReady,
             OnTrainingManagerRelease
+        );
+
+        GameSingletonManager.RegisterReplayUICtrl(
+            OnReplayUICtrlReady,
+            OnReplayUICtrlRelease
         );
 
         CoreLifecycle.OnCoreUnloading += PluginExitPoint;
@@ -94,6 +100,26 @@ public static class TrainingModePlus
         API.LogInfo("TrainingManager released. Mod state cleaned up.");
     }
 
+    private static void OnReplayUICtrlReady()
+    {
+        ModConfig.Load();
+        if (!SettingsTabManager.IsModuleEnabled(HitboxViewerModule.Instance))
+            return;
+
+        _isReplaySessionActive = true;
+        ReplayHitboxViewerModule.Instance.Init();
+        API.LogInfo("ReplayUICtrl initialized. Replay Hitbox Viewer enabled.");
+    }
+
+    private static void OnReplayUICtrlRelease()
+    {
+        if (!_isReplaySessionActive) return;
+
+        CleanUpReplayState();
+        ModConfig.Save();
+        API.LogInfo("ReplayUICtrl released. Replay Hitbox Viewer cleaned up.");
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void UnloadPlugin()
     {
@@ -105,11 +131,13 @@ public static class TrainingModePlus
         // Unsubscribe from Core events/singletons so Core holds zero references to this assembly
         CoreLifecycle.OnCoreUnloading -= PluginExitPoint;
         GameSingletonManager.UnregisterTrainingManager(OnTrainingManagerReady, OnTrainingManagerRelease);
+        GameSingletonManager.UnregisterReplayUICtrl(OnReplayUICtrlReady, OnReplayUICtrlRelease);
 
         // Clean up active module state
         try
         {
             CleanUpTrainingState();
+            CleanUpReplayState();
             ModConfig.Save();
             HitboxViewer.ClearAllInstances();
             SettingsTabManager.Clear();
@@ -122,6 +150,21 @@ public static class TrainingModePlus
         finally
         {
             Modules.Clear();
+        }
+    }
+
+    private static void CleanUpReplayState()
+    {
+        if (!_isReplaySessionActive) return;
+        _isReplaySessionActive = false;
+
+        try
+        {
+            ReplayHitboxViewerModule.Instance.Unload();
+        }
+        catch (Exception ex)
+        {
+            API.LogError($"Exception unloading ReplayHitboxViewerModule: {ex}");
         }
     }
 
