@@ -646,7 +646,9 @@ public partial class DriveGauge : RandomizableFeatureBase<DriveGauge>
                     var targetBurnout = playerData.Is_DG_Break;
 
                     const short driveRecoveryWaitFrames = 3;
-                    Marshal.WriteInt32((nint)FocusNewField.GetDataRaw(cPlayerAddr, false), playerData.DG_Point);
+                    // Clamp to at least 1 point so the game does not treat 0 as entering burnout and loop the burnout sound
+                    var targetDrivePoints = Math.Max(1, playerData.DG_Point);
+                    Marshal.WriteInt32((nint)FocusNewField.GetDataRaw(cPlayerAddr, false), targetDrivePoints);
                     Marshal.WriteInt16((nint)FocusWaitField.GetDataRaw(cPlayerAddr, false), driveRecoveryWaitFrames);
 
                     if (isCurrentlyBurnout != targetBurnout)
