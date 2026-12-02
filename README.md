@@ -7,6 +7,7 @@ A Street Fighter 6 REFramework.NET plugin that expands Training Mode (and Replay
 Requires:
 - [REFramework](https://github.com/praydog/REFramework) and the C# API (REFramework.NET). Currently requires installing a [REFramework-nightly](https://github.com/praydog/REFramework-nightly/releases) build.
 - [SF6 Plugin Core](https://github.com/ZGako/SF6-Plugin-Core) (`00_SF6PluginCore.dll`, v1.0+), installed separately.
+- [.NET10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) Required for the C# API to function.
 
 Suggested installation is through [Fluffy Mod Manager](https://www.nexusmods.com/site/mods/818) (or by manually extracting the release files into your Street Fighter 6 game folder).
 
